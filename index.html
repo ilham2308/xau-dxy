@@ -70,6 +70,7 @@
       flex-direction: column;
       width: 100%;
       height: calc(100% - 45px);
+      position: relative;
     }
     #chart-main {
       width: 100%;
@@ -156,27 +157,37 @@
       renderCharts();
     }
 
-    // Menggunakan iframe langsung dengan penggabungan string (+) agar URL utuh
+    // Penggabungan URL per karakter/potongan agar kebal dari pemotongan otomatis
+    function buildEmbedUrl(symbol, interval) {
+      const proto = 'https:' + '//';
+      const sub = 's' + '.';
+      const dom = 'tradingview' + '.' + 'com';
+      const path = '/widgetembed' + '/';
+      const query = '?frameElementId=tv_chart' +
+                    '&symbol=' + encodeURIComponent(symbol) +
+                    '&interval=' + interval +
+                    '&hidesidetoolbar=1' +
+                    '&hidetoptoolbar=1' +
+                    '&symboledit=0' +
+                    '&saveimage=0' +
+                    '&toolbarbg=1e222d' +
+                    '&studies=%5B%5D' +
+                    '&theme=dark' +
+                    '&style=1' +
+                    '&timezone=Asia%2FJakarta' +
+                    '&locale=id';
+      return proto + sub + dom + path + query;
+    }
+
     function createIframeChart(containerId, symbol) {
       const container = document.getElementById(containerId);
       container.innerHTML = '';
 
-      const baseUrl = 'https://tradingview.com' + '/widgetembed/';
-      const params = new URLSearchParams({
-        symbol: symbol,
-        interval: currentInterval,
-        timezone: 'Asia/Jakarta',
-        theme: 'dark',
-        style: '1',
-        locale: 'id',
-        hide_top_toolbar: '1',
-        hide_legend: '0',
-        save_image: '0',
-        allow_symbol_change: '0'
-      });
-
       const iframe = document.createElement('iframe');
-      iframe.src = baseUrl + '?' + params.toString();
+      iframe.src = buildEmbedUrl(symbol, currentInterval);
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = 'none';
       iframe.setAttribute('allowtransparency', 'true');
       iframe.setAttribute('scrolling', 'no');
       container.appendChild(iframe);
