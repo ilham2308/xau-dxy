@@ -29,11 +29,11 @@
     .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 38px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
-    #panel-extra { display: none; width: 100%; height: calc(100% - 38px); background: #131722; }
+    #panel-extra { display: none; width: 100%; height: calc(100% - 38px); background: #131722; overflow-y: auto; }
     #panel-extra.pwr-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
+      grid-auto-rows: minmax(240px, 1fr);
       gap: 2px;
       background: #2a2e39;
     }
@@ -57,7 +57,7 @@
     <button id="btn-m15" class="active" onclick="setTF('15')">M15</button>
     <div class="sep"></div>
     <button id="btn-dxy" class="bot-on" onclick="toggleBotPair('CAPITALCOM%3ADXY', 'btn-dxy')">DXY</button>
-    <button id="btn-us10y" onclick="toggleBotPair('CBOT_MINI%3A10Y1%21', 'btn-us10y')">10Y</button>
+    <button id="btn-us10y" onclick="toggleBotPair('NASDAQ%3AIEF', 'btn-us10y')">10Y</button>
     <div class="sep"></div>
     <button id="btn-news" onclick="openExtra('news')">NEWS</button>
     <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
@@ -183,14 +183,14 @@
         <div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (${currentTF}M)</span></div>
         <div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (${currentTF}M)</span></div>
         <div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY (${currentTF}M)</span></div>
-        <div id="pwr-us10y" class="pwr-box"><span class="pwr-badge">US10Y (${currentTF}M)</span></div>
+        <div id="pwr-us10y" class="pwr-box"><span class="pwr-badge">US10Y / IEF (${currentTF}M)</span></div>
       `;
 
       const pairs = [
         { id: 'pwr-xau', sym: 'OANDA:XAUUSD' },
         { id: 'pwr-oil', sym: 'TVC:USOIL' },
         { id: 'pwr-dxy', sym: 'CAPITALCOM:DXY' },
-        { id: 'pwr-us10y', sym: 'CBOT_MINI:10Y1!' }
+        { id: 'pwr-us10y', sym: 'NASDAQ:IEF' }
       ];
 
       pairs.forEach(item => {
