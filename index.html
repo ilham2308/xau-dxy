@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>XAUUSD & DXY Clean Chart</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #131722;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 8px 12px;
+      background-color: #1e222d;
+      border-bottom: 1px solid #2a2e39;
+      align-items: center;
+      height: 45px;
+    }
+    .pair-label {
+      color: #f0b90b;
+      font-weight: 700;
+      font-size: 14px;
+      margin-right: 4px;
+    }
+    button {
+      background-color: #2a2e39;
+      color: #d1d4dc;
+      border: 1px solid #363a45;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.active {
+      background-color: #2962ff;
+      color: #ffffff;
+      border-color: #2962ff;
+    }
+    button.dxy-active {
+      background-color: #089981;
+      color: #ffffff;
+      border-color: #089981;
+    }
+    .charts-wrapper {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: calc(100% - 45px);
+    }
+    #chart-xau {
+      width: 100%;
+      height: 100%;
+    }
+    #chart-dxy {
+      width: 100%;
+      height: 50%;
+      display: none;
+      border-top: 2px solid #2a2e39;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigasi Cepat -->
+  <div class="toolbar">
+    <span class="pair-label">XAUUSD</span>
+    <button id="btn-5" class="active" onclick="setTimeframe('5')">M5</button>
+    <button id="btn-15" onclick="setTimeframe('15')">M15</button>
+    <button id="btn-dxy" onclick="toggleDXY()">+ DXY</button>
+  </div>
+
+  <!-- Area Chart -->
+  <div class="charts-wrapper">
+    <div id="chart-xau"></div>
+    <div id="chart-dxy"></div>
+  </div>
+
+  <script type="text/javascript" src="https://tradingview.com"></script>
+  <script type="text/javascript">
+    let currentInterval = '5';
+    let showDXY = false;
+
+    function setTimeframe(tf) {
+      currentInterval = tf;
+      document.getElementById('btn-5').classList.toggle('active', tf === '5');
+      document.getElementById('btn-15').classList.toggle('active', tf === '15');
+      renderCharts();
+    }
+
+    function toggleDXY() {
+      showDXY = !showDXY;
+      const btnDxy = document.getElementById('btn-dxy');
+      const xauBox = document.getElementById('chart-xau');
+      const dxyBox = document.getElementById('chart-dxy');
+
+      if (showDXY) {
+        btnDxy.classList.add('dxy-active');
+        btnDxy.innerText = 'Tutup DXY';
+        xauBox.style.height = '50%';
+        dxyBox.style.display = 'block';
+      } else {
+        btnDxy.classList.remove('dxy-active');
+        btnDxy.innerText = '+ DXY';
+        xauBox.style.height = '100%';
+        dxyBox.style.display = 'none';
+      }
+      renderCharts();
+    }
+
+    function createWidget(containerId, symbol) {
+      document.getElementById(containerId).innerHTML = '';
+      new TradingView.widget({
+        "autosize": true,
+        "symbol": symbol,
+        "interval": currentInterval,
+        "timezone": "Asia/Jakarta",
+        "theme": "dark",
+        "style": "1",
+        "locale": "id",
+        "toolbar_bg": "#1e222d",
+        "enable_publishing": false,
+        "hide_top_toolbar": true,
+        "hide_legend": false,
+        "save_image": false,
+        "container_id": containerId
+      });
+    }
+
+    function renderCharts() {
+      createWidget('chart-xau', 'OANDA:XAUUSD');
+      if (showDXY) {
+        createWidget('chart-dxy', 'TVC:DXY');
+      }
+    }
+
+    // Muat XAUUSD M5 pertama kali saat dibuka
+    renderCharts();
+  </script>
+
+</body>
+</html>
