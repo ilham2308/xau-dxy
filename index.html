@@ -19,8 +19,8 @@
     }
     .toolbar {
       display: flex;
-      gap: 8px;
-      padding: 8px 12px;
+      gap: 6px;
+      padding: 6px 10px;
       background-color: #1e222d;
       border-bottom: 1px solid #2a2e39;
       align-items: center;
@@ -29,18 +29,19 @@
     .pair-label {
       color: #f0b90b;
       font-weight: 700;
-      font-size: 14px;
-      margin-right: 4px;
+      font-size: 13px;
+      margin-right: 2px;
     }
     button {
       background-color: #2a2e39;
       color: #d1d4dc;
       border: 1px solid #363a45;
-      padding: 6px 12px;
+      padding: 5px 10px;
       border-radius: 4px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
     button.active {
       background-color: #2962ff;
@@ -51,6 +52,19 @@
       background-color: #089981;
       color: #ffffff;
       border-color: #089981;
+    }
+    #live-clock {
+      margin-left: auto;
+      color: #00e676;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      background-color: #131722;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #2a2e39;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
     }
     .charts-wrapper {
       display: flex;
@@ -72,12 +86,13 @@
 </head>
 <body>
 
-  <!-- Navigasi Cepat -->
+  <!-- Navigasi Cepat & Jam Real-Time -->
   <div class="toolbar">
     <span class="pair-label">XAUUSD</span>
     <button id="btn-5" class="active" onclick="setTimeframe('5')">M5</button>
     <button id="btn-15" onclick="setTimeframe('15')">M15</button>
     <button id="btn-dxy" onclick="toggleDXY()">+ DXY</button>
+    <span id="live-clock">00:00:00</span>
   </div>
 
   <!-- Area Chart -->
@@ -86,10 +101,27 @@
     <div id="chart-dxy"></div>
   </div>
 
+  <!-- Link skrip resmi TradingView -->
   <script type="text/javascript" src="https://tradingview.com"></script>
   <script type="text/javascript">
     let currentInterval = '5';
     let showDXY = false;
+
+    // Fungsi Jam Real-Time (WIB / Asia/Jakarta)
+    function updateClock() {
+      const now = new Date();
+      const options = {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      };
+      const timeString = now.toLocaleTimeString('id-ID', options).replace(/\./g, ':');
+      document.getElementById('live-clock').innerText = timeString;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
 
     function setTimeframe(tf) {
       currentInterval = tf;
@@ -138,14 +170,17 @@
     }
 
     function renderCharts() {
-      createWidget('chart-xau', 'OANDA:XAUUSD');
-      if (showDXY) {
-        createWidget('chart-dxy', 'TVC:DXY');
+      if (typeof TradingView !== 'undefined') {
+        createWidget('chart-xau', 'OANDA:XAUUSD');
+        if (showDXY) {
+          createWidget('chart-dxy', 'TVC:DXY');
+        }
       }
     }
 
-    // Muat XAUUSD M5 pertama kali saat dibuka
-    renderCharts();
+    window.onload = function() {
+      renderCharts();
+    };
   </script>
 
 </body>
