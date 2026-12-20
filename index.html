@@ -25,14 +25,20 @@
     .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 40px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
-    #panel-extra { display: none; flex-direction: column; width: 100%; height: calc(100% - 40px); background: #131722; overflow-y: auto; }
-    .pwr-box { width: 100%; height: 25%; min-height: 210px; position: relative; border-bottom: 2px solid #2a2e39; }
-    .pwr-box:last-child { border-bottom: none; }
+    #panel-extra { display: none; width: 100%; height: calc(100% - 40px); background: #131722; }
+    #panel-extra.pwr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 2px;
+      background: #2a2e39;
+    }
+    .pwr-box { width: 100%; height: 100%; position: relative; background: #131722; overflow: hidden; }
     .pwr-badge {
-      position: absolute; top: 6px; left: 8px; z-index: 10;
+      position: absolute; top: 4px; left: 6px; z-index: 10;
       background: rgba(30, 34, 45, 0.9); color: #f0b90b;
-      border: 1px solid #363a45; padding: 2px 6px; border-radius: 3px;
-      font-size: 10px; font-weight: bold; pointer-events: none;
+      border: 1px solid #363a45; padding: 2px 5px; border-radius: 3px;
+      font-size: 9px; font-weight: bold; pointer-events: none;
     }
     iframe { width: 100%; height: 100%; border: none; display: block; }
   </style>
@@ -40,38 +46,25 @@
 <body>
 
   <div class="header">
-    <!-- Tombol Ganti Pair Atas -->
     <button id="btn-xau" class="active" onclick="setTopPair('OANDA%3AXAUUSD', 'btn-xau')">XAU</button>
     <button id="btn-oil" onclick="setTopPair('TVC%3AUSOIL', 'btn-oil')">OIL</button>
-    
     <div class="sep"></div>
-    
-    <!-- Tombol Timeframe -->
     <button id="btn-m5" onclick="setTF('5')">M5</button>
     <button id="btn-m15" class="active" onclick="setTF('15')">M15</button>
-    
     <div class="sep"></div>
-    
-    <!-- Tombol Toggle Chart Bawah (DXY / US10Y) -->
     <button id="btn-dxy" class="bot-on" onclick="toggleBotPair('CAPITALCOM%3ADXY', 'btn-dxy')">DXY</button>
-    <button id="btn-us10y" onclick="toggleBotPair('TVC%3AUS10Y', 'btn-us10y')">US10Y</button>
-
+    <button id="btn-us10y" onclick="toggleBotPair('CAPITALCOM%3AUS10Y', 'btn-us10y')">US10Y</button>
     <div class="sep"></div>
-
-    <!-- Tombol Kalender Ekonomi & Quad Power -->
     <button id="btn-news" onclick="openExtra('news')">NEWS</button>
     <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
-    
     <span id="clock">00:00:00</span>
   </div>
 
-  <!-- Layar Utama Chart -->
   <div id="main-charts" class="container">
     <div id="box-top" class="box"><iframe id="tv-top"></iframe></div>
     <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
 
-  <!-- Layar Tambahan (Kalender Ekonomi / Quad Power) -->
   <div id="panel-extra"></div>
 
   <script>
@@ -96,10 +89,12 @@
 
     function closeExtra() {
       activeExtra = null;
+      const panel = document.getElementById('panel-extra');
       document.getElementById('btn-news').classList.remove('tool-on');
       document.getElementById('btn-pwr').classList.remove('tool-on');
-      document.getElementById('panel-extra').style.display = 'none';
-      document.getElementById('panel-extra').innerHTML = '';
+      panel.classList.remove('pwr-grid');
+      panel.style.display = 'none';
+      panel.innerHTML = '';
       document.getElementById('main-charts').style.display = 'flex';
     }
 
@@ -129,7 +124,6 @@
       const boxTop = document.getElementById('box-top');
       const boxBot = document.getElementById('box-bot');
 
-      // Jika tombol yang diklik adalah chart bawah yang sedang aktif, sembunyikan chart bawah
       if (showBot && botSymbol === sym) {
         showBot = false;
         document.getElementById('btn-dxy').classList.remove('bot-on');
@@ -137,7 +131,6 @@
         boxTop.style.height = '100%';
         boxBot.style.display = 'none';
       } else {
-        // Aktifkan atau ganti simbol chart bawah
         showBot = true;
         botSymbol = sym;
         document.getElementById('btn-dxy').classList.remove('bot-on');
@@ -155,13 +148,14 @@
         return;
       }
       activeExtra = type;
+      const panel = document.getElementById('panel-extra');
       document.getElementById('btn-news').classList.toggle('tool-on', type === 'news');
       document.getElementById('btn-pwr').classList.toggle('tool-on', type === 'pwr');
       document.getElementById('main-charts').style.display = 'none';
-      document.getElementById('panel-extra').style.display = 'flex';
 
       if (type === 'news') {
-        const panel = document.getElementById('panel-extra');
+        panel.classList.remove('pwr-grid');
+        panel.style.display = 'block';
         panel.innerHTML = '';
         injectWidget(panel, 'embed-widget-events.js', {
           "colorTheme": "dark",
@@ -173,12 +167,14 @@
           "countryFilter": "us"
         });
       } else if (type === 'pwr') {
+        panel.style.display = 'grid';
         renderQuadPower();
       }
     }
 
     function renderQuadPower() {
       const panel = document.getElementById('panel-extra');
+      panel.classList.add('pwr-grid');
       panel.innerHTML = `
         <div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (${currentTF}M)</span></div>
         <div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (${currentTF}M)</span></div>
@@ -189,8 +185,8 @@
       const pairs = [
         { id: 'pwr-xau', sym: 'OANDA:XAUUSD' },
         { id: 'pwr-oil', sym: 'TVC:USOIL' },
-        { id: 'pwr-dxy', sym: 'TVC:DXY' },
-        { id: 'pwr-us10y', sym: 'TVC:US10Y' }
+        { id: 'pwr-dxy', sym: 'CAPITALCOM:DXY' },
+        { id: 'pwr-us10y', sym: 'CAPITALCOM:US10Y' }
       ];
 
       pairs.forEach(item => {
@@ -240,6 +236,5 @@
 
     loadCharts();
   </script>
-
 </body>
 </html>
