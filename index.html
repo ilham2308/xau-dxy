@@ -3,27 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Monitor XAU, USOIL & DXY</title>
+  <title>Monitor XAU, OIL, DXY + News & Power</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #131722; overflow: hidden; font-family: sans-serif; }
     .header {
       display: flex; align-items: center; gap: 4px;
-      height: 40px; padding: 0 8px; background: #1e222d;
+      height: 40px; padding: 0 6px; background: #1e222d;
       border-bottom: 1px solid #2a2e39; overflow-x: auto;
     }
     button {
       background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45;
-      padding: 5px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;
+      padding: 4px 7px; border-radius: 4px; font-size: 11px; font-weight: bold;
       cursor: pointer; white-space: nowrap;
     }
     button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
     button.dxy-on { background: #089981; color: #ffffff; border-color: #089981; }
-    .sep { width: 1px; height: 18px; background: #363a45; margin: 0 2px; }
-    #clock { margin-left: auto; color: #00e676; font-family: monospace; font-size: 11px; font-weight: bold; white-space: nowrap; }
+    button.tool-on { background: #f57c00; color: #ffffff; border-color: #f57c00; }
+    .sep { width: 1px; height: 16px; background: #363a45; margin: 0 1px; }
+    #clock { margin-left: auto; color: #00e676; font-family: monospace; font-size: 11px; font-weight: bold; white-space: nowrap; padding-left: 4px; }
     .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 40px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
+    #panel-extra { display: none; width: 100%; height: calc(100% - 40px); background: #131722; }
     iframe { width: 100%; height: 100%; border: none; display: block; }
   </style>
 </head>
@@ -42,21 +44,32 @@
     
     <div class="sep"></div>
     
-    <!-- Tombol Toggle DXY Bawah -->
-    <button id="btn-dxy" class="dxy-on" onclick="toggleDXY()">DXY: ON</button>
+    <!-- Tombol Toggle DXY -->
+    <button id="btn-dxy" class="dxy-on" onclick="toggleDXY()">DXY</button>
+
+    <div class="sep"></div>
+
+    <!-- Tombol Kalender Ekonomi & Power XAUUSD -->
+    <button id="btn-news" onclick="openExtra('news')">NEWS</button>
+    <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
     
     <span id="clock">00:00:00</span>
   </div>
 
-  <div class="container">
+  <!-- Layar Utama Chart -->
+  <div id="main-charts" class="container">
     <div id="box-top" class="box"><iframe id="tv-top"></iframe></div>
     <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
+
+  <!-- Layar Tambahan (Kalender Ekonomi / Power XAUUSD) -->
+  <div id="panel-extra"></div>
 
   <script>
     let topSymbol = 'OANDA%3AXAUUSD';
     let currentTF = '15';
     let showDXY = true;
+    let activeExtra = null;
 
     function updateClock() {
       const now = new Date();
@@ -67,10 +80,25 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    const base = [104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]
-      .map(c => String.fromCharCode(c)).join('');
+    // Helper decoder URL aman
+    const dec = (arr) => arr.map(c => String.fromCharCode(c)).join('');
+    
+    // Base URL Chart Embed
+    const baseChart = dec([104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]);
+    // Base URL Widget Script
+    const baseWidgetScript = dec([104,116,116,112,115,58,47,47,115,51,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,101,120,116,101,114,110,97,108,45,101,109,98,101,100,100,105,110,103,47]);
+
+    function closeExtra() {
+      activeExtra = null;
+      document.getElementById('btn-news').classList.remove('tool-on');
+      document.getElementById('btn-pwr').classList.remove('tool-on');
+      document.getElementById('panel-extra').style.display = 'none';
+      document.getElementById('panel-extra').innerHTML = '';
+      document.getElementById('main-charts').style.display = 'flex';
+    }
 
     function setTopPair(sym, btnId) {
+      closeExtra();
       topSymbol = sym;
       document.getElementById('btn-xau').classList.remove('active');
       document.getElementById('btn-oil').classList.remove('active');
@@ -82,10 +110,26 @@
       currentTF = tf;
       document.getElementById('btn-m5').classList.toggle('active', tf === '5');
       document.getElementById('btn-m15').classList.toggle('active', tf === '15');
-      loadCharts();
+      if (activeExtra === 'pwr') {
+        renderWidget('embed-widget-technical-analysis.js', {
+          "interval": currentTF + "m",
+          "width": "100%",
+          "isTransparent": false,
+          "height": "100%",
+          "symbol": "OANDA:XAUUSD",
+          "showIntervalTabs": true,
+          "displayMode": "single",
+          "locale": "id",
+          "colorTheme": "dark"
+        });
+      } else {
+        closeExtra();
+        loadCharts();
+      }
     }
 
     function toggleDXY() {
+      closeExtra();
       showDXY = !showDXY;
       const btn = document.getElementById('btn-dxy');
       const boxTop = document.getElementById('box-top');
@@ -93,23 +137,82 @@
 
       if (showDXY) {
         btn.classList.add('dxy-on');
-        btn.innerText = 'DXY: ON';
         boxTop.style.height = '50%';
         boxBot.style.display = 'block';
         loadCharts();
       } else {
         btn.classList.remove('dxy-on');
-        btn.innerText = 'DXY: OFF';
         boxTop.style.height = '100%';
         boxBot.style.display = 'none';
       }
     }
 
+    function openExtra(type) {
+      if (activeExtra === type) {
+        closeExtra();
+        return;
+      }
+      activeExtra = type;
+      document.getElementById('btn-news').classList.toggle('tool-on', type === 'news');
+      document.getElementById('btn-pwr').classList.toggle('tool-on', type === 'pwr');
+      document.getElementById('main-charts').style.display = 'none';
+      document.getElementById('panel-extra').style.display = 'block';
+
+      if (type === 'news') {
+        renderWidget('embed-widget-events.js', {
+          "colorTheme": "dark",
+          "isTransparent": false,
+          "width": "100%",
+          "height": "100%",
+          "locale": "id",
+          "importanceFilter": "0,1",
+          "countryFilter": "us"
+        });
+      } else if (type === 'pwr') {
+        renderWidget('embed-widget-technical-analysis.js', {
+          "interval": currentTF + "m",
+          "width": "100%",
+          "isTransparent": false,
+          "height": "100%",
+          "symbol": "OANDA:XAUUSD",
+          "showIntervalTabs": true,
+          "displayMode": "single",
+          "locale": "id",
+          "colorTheme": "dark"
+        });
+      }
+    }
+
+    function renderWidget(scriptFile, configObj) {
+      const panel = document.getElementById('panel-extra');
+      panel.innerHTML = '';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'tradingview-widget-container';
+      wrap.style.width = '100%';
+      wrap.style.height = '100%';
+
+      const inner = document.createElement('div');
+      inner.className = 'tradingview-widget-container__widget';
+      inner.style.width = '100%';
+      inner.style.height = '100%';
+
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.src = baseWidgetScript + scriptFile;
+      script.async = true;
+      script.innerHTML = JSON.stringify(configObj);
+
+      wrap.appendChild(inner);
+      wrap.appendChild(script);
+      panel.appendChild(wrap);
+    }
+
     function loadCharts() {
       const params = '&interval=' + currentTF + '&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=0&saveimage=0&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id';
-      document.getElementById('tv-top').src = base + '?symbol=' + topSymbol + params;
+      document.getElementById('tv-top').src = baseChart + '?symbol=' + topSymbol + params;
       if (showDXY) {
-        document.getElementById('tv-bot').src = base + '?symbol=CAPITALCOM%3ADXY' + params;
+        document.getElementById('tv-bot').src = baseChart + '?symbol=CAPITALCOM%3ADXY' + params;
       }
     }
 
@@ -118,3 +221,4 @@
 
 </body>
 </html>
+
