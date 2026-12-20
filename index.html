@@ -3,18 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Monitor M15: XAUUSD & DXY</title>
+  <title>Monitor XAU, USOIL & DXY</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #131722; overflow: hidden; font-family: sans-serif; }
     .header {
-      display: flex; justify-content: space-between; align-items: center;
-      height: 35px; padding: 0 12px; background: #1e222d;
-      border-bottom: 1px solid #2a2e39; font-size: 12px; font-weight: bold;
+      display: flex; align-items: center; gap: 4px;
+      height: 40px; padding: 0 8px; background: #1e222d;
+      border-bottom: 1px solid #2a2e39; overflow-x: auto;
     }
-    .title { color: #f0b90b; }
-    #clock { color: #00e676; font-family: monospace; }
-    .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 35px); }
+    button {
+      background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45;
+      padding: 5px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
+    }
+    button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
+    button.dxy-on { background: #089981; color: #ffffff; border-color: #089981; }
+    .sep { width: 1px; height: 18px; background: #363a45; margin: 0 2px; }
+    #clock { margin-left: auto; color: #00e676; font-family: monospace; font-size: 11px; font-weight: bold; white-space: nowrap; }
+    .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 40px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
     iframe { width: 100%; height: 100%; border: none; display: block; }
@@ -23,21 +30,39 @@
 <body>
 
   <div class="header">
-    <span class="title">XAUUSD & DXY (M15)</span>
-    <span id="clock">00:00:00 WIB</span>
+    <!-- Tombol Ganti Pair Atas -->
+    <button id="btn-xau" class="active" onclick="setTopPair('OANDA%3AXAUUSD', 'btn-xau')">XAU</button>
+    <button id="btn-oil" onclick="setTopPair('TVC%3AUSOIL', 'btn-oil')">OIL</button>
+    
+    <div class="sep"></div>
+    
+    <!-- Tombol Timeframe -->
+    <button id="btn-m5" onclick="setTF('5')">M5</button>
+    <button id="btn-m15" class="active" onclick="setTF('15')">M15</button>
+    
+    <div class="sep"></div>
+    
+    <!-- Tombol Toggle DXY Bawah -->
+    <button id="btn-dxy" class="dxy-on" onclick="toggleDXY()">DXY: ON</button>
+    
+    <span id="clock">00:00:00</span>
   </div>
 
   <div class="container">
-    <div class="box"><iframe id="tv-xau"></iframe></div>
-    <div class="box"><iframe id="tv-dxy"></iframe></div>
+    <div id="box-top" class="box"><iframe id="tv-top"></iframe></div>
+    <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
 
   <script>
+    let topSymbol = 'OANDA%3AXAUUSD';
+    let currentTF = '15';
+    let showDXY = true;
+
     function updateClock() {
       const now = new Date();
       document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID', {
         timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
-      }).replace(/\./g, ':') + ' WIB';
+      }).replace(/\./g, ':');
     }
     setInterval(updateClock, 1000);
     updateClock();
@@ -45,10 +70,50 @@
     const base = [104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]
       .map(c => String.fromCharCode(c)).join('');
 
-    const params = '&interval=15&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=0&saveimage=0&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id';
+    function setTopPair(sym, btnId) {
+      topSymbol = sym;
+      document.getElementById('btn-xau').classList.remove('active');
+      document.getElementById('btn-oil').classList.remove('active');
+      document.getElementById(btnId).classList.add('active');
+      loadCharts();
+    }
 
-    document.getElementById('tv-xau').src = base + '?symbol=OANDA%3AXAUUSD' + params;
-    document.getElementById('tv-dxy').src = base + '?symbol=CAPITALCOM%3ADXY' + params;
+    function setTF(tf) {
+      currentTF = tf;
+      document.getElementById('btn-m5').classList.toggle('active', tf === '5');
+      document.getElementById('btn-m15').classList.toggle('active', tf === '15');
+      loadCharts();
+    }
+
+    function toggleDXY() {
+      showDXY = !showDXY;
+      const btn = document.getElementById('btn-dxy');
+      const boxTop = document.getElementById('box-top');
+      const boxBot = document.getElementById('box-bot');
+
+      if (showDXY) {
+        btn.classList.add('dxy-on');
+        btn.innerText = 'DXY: ON';
+        boxTop.style.height = '50%';
+        boxBot.style.display = 'block';
+        loadCharts();
+      } else {
+        btn.classList.remove('dxy-on');
+        btn.innerText = 'DXY: OFF';
+        boxTop.style.height = '100%';
+        boxBot.style.display = 'none';
+      }
+    }
+
+    function loadCharts() {
+      const params = '&interval=' + currentTF + '&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=0&saveimage=0&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id';
+      document.getElementById('tv-top').src = base + '?symbol=' + topSymbol + params;
+      if (showDXY) {
+        document.getElementById('tv-bot').src = base + '?symbol=CAPITALCOM%3ADXY' + params;
+      }
+    }
+
+    loadCharts();
   </script>
 
 </body>
