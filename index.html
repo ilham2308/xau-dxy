@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>XAUUSD & DXY Clean Chart</title>
+  <title>XAUUSD, USOIL & DXY Clean Chart</title>
   <style>
     * {
       margin: 0;
@@ -19,29 +19,28 @@
     }
     .toolbar {
       display: flex;
-      gap: 6px;
-      padding: 6px 10px;
+      gap: 5px;
+      padding: 6px 8px;
       background-color: #1e222d;
       border-bottom: 1px solid #2a2e39;
       align-items: center;
       height: 45px;
+      overflow-x: auto;
     }
-    .pair-label {
-      color: #f0b90b;
-      font-weight: 700;
-      font-size: 13px;
-      margin-right: 2px;
-    }
-    button {
+    select, button {
       background-color: #2a2e39;
       color: #d1d4dc;
       border: 1px solid #363a45;
-      padding: 5px 10px;
+      padding: 5px 8px;
       border-radius: 4px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+    }
+    select {
+      color: #f0b90b;
+      font-weight: 700;
     }
     button.active {
       background-color: #2962ff;
@@ -57,10 +56,10 @@
       margin-left: auto;
       color: #00e676;
       font-family: 'Courier New', Courier, monospace;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       background-color: #131722;
-      padding: 4px 8px;
+      padding: 4px 6px;
       border-radius: 4px;
       border: 1px solid #2a2e39;
       letter-spacing: 0.5px;
@@ -72,7 +71,7 @@
       width: 100%;
       height: calc(100% - 45px);
     }
-    #chart-xau {
+    #chart-main {
       width: 100%;
       height: 100%;
     }
@@ -88,27 +87,25 @@
 
   <!-- Navigasi Cepat & Jam Real-Time -->
   <div class="toolbar">
-    <span class="pair-label">XAUUSD</span>
+    <select id="main-symbol" onchange="renderCharts()">
+      <option value="OANDA:XAUUSD" selected>XAUUSD</option>
+      <option value="TVC:USOIL">USOIL</option>
+    </select>
     <button id="btn-5" class="active" onclick="setTimeframe('5')">M5</button>
-    <button id="btn-15" class="active" onclick="setTimeframe('15')">M15</button>
+    <button id="btn-15" onclick="setTimeframe('15')">M15</button>
     <button id="btn-dxy" onclick="toggleDXY()">+ DXY</button>
     <span id="live-clock">00:00:00</span>
   </div>
 
   <!-- Area Chart -->
   <div class="charts-wrapper">
-    <div id="chart-xau"></div>
+    <div id="chart-main"></div>
     <div id="chart-dxy"></div>
   </div>
 
-  <!-- Skrip Widget TradingView Resmi -->
-  <script type="text/javascript" src="https://tradingview.com"></script>
   <script type="text/javascript">
     let currentInterval = '5';
     let showDXY = false;
-
-    // Set tombol default M5 aktif
-    document.getElementById('btn-15').classList.remove('active');
 
     // Jam Real-Time WIB
     function updateClock() {
@@ -136,26 +133,43 @@
     function toggleDXY() {
       showDXY = !showDXY;
       const btnDxy = document.getElementById('btn-dxy');
-      const xauBox = document.getElementById('chart-xau');
+      const mainBox = document.getElementById('chart-main');
       const dxyBox = document.getElementById('chart-dxy');
 
       if (showDXY) {
         btnDxy.classList.add('dxy-active');
         btnDxy.innerText = 'Tutup DXY';
-        xauBox.style.height = '50%';
+        mainBox.style.height = '50%';
         dxyBox.style.display = 'block';
       } else {
         btnDxy.classList.remove('dxy-active');
         btnDxy.innerText = '+ DXY';
-        xauBox.style.height = '100%';
+        mainBox.style.height = '100%';
         dxyBox.style.display = 'none';
       }
       renderCharts();
     }
 
-    function createWidget(containerId, symbol) {
-      document.getElementById(containerId).innerHTML = '';
-      new TradingView.widget({
+    // Widget Embed Resmi TradingView
+    function loadEmbedWidget(containerId, symbol) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+
+      const widgetWrapper = document.createElement('div');
+      widgetWrapper.className = 'tradingview-widget-container';
+      widgetWrapper.style.height = '100%';
+      widgetWrapper.style.width = '100%';
+
+      const widgetDiv = document.createElement('div');
+      widgetDiv.className = 'tradingview-widget-container__widget';
+      widgetDiv.style.height = '100%';
+      widgetDiv.style.width = '100%';
+
+      const script = document.createElement('script');
+      script.type = 'text/javascript';
+      script.src = 'https://tradingview.com';
+      script.async = true;
+      script.innerHTML = JSON.stringify({
         "autosize": true,
         "symbol": symbol,
         "interval": currentInterval,
@@ -163,25 +177,28 @@
         "theme": "dark",
         "style": "1",
         "locale": "id",
-        "toolbar_bg": "#1e222d",
-        "enable_publishing": false,
         "hide_top_toolbar": true,
         "hide_legend": false,
+        "allow_symbol_change": false,
         "save_image": false,
-        "container_id": containerId
+        "calendar": false,
+        "support_host": "https://tradingview.com"
       });
+
+      widgetWrapper.appendChild(widgetDiv);
+      widgetWrapper.appendChild(script);
+      container.appendChild(widgetWrapper);
     }
 
     function renderCharts() {
-      if (typeof TradingView !== 'undefined') {
-        createWidget('chart-xau', 'OANDA:XAUUSD');
-        if (showDXY) {
-          createWidget('chart-dxy', 'CAPITALCOM:DXY');
-        }
+      const selectedSymbol = document.getElementById('main-symbol').value;
+      loadEmbedWidget('chart-main', selectedSymbol);
+      if (showDXY) {
+        loadEmbedWidget('chart-dxy', 'CAPITALCOM:DXY');
       }
     }
 
-    window.addEventListener('load', renderCharts);
+    renderCharts();
   </script>
 
 </body>
