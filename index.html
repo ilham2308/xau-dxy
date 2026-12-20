@@ -8,34 +8,35 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #131722; overflow: hidden; font-family: sans-serif; }
     .header {
-      display: flex; align-items: center; gap: 3px;
-      height: 38px; padding: 0 5px; background: #1e222d;
-      border-bottom: 1px solid #2a2e39; width: 100%;
+      display: flex; align-items: center; gap: 2px;
+      height: 38px; padding: 0 4px; background: #1e222d;
+      border-bottom: 1px solid #2a2e39; width: 100%; overflow-x: auto;
     }
     button {
       background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45;
-      padding: 3px 5px; border-radius: 4px; font-size: 10px; font-weight: bold;
+      padding: 3px 4px; border-radius: 4px; font-size: 9.5px; font-weight: bold;
       cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
     button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
     button.bot-on { background: #089981; color: #ffffff; border-color: #089981; }
     button.tool-on { background: #f57c00; color: #ffffff; border-color: #f57c00; }
     .sep { width: 1px; height: 14px; background: #363a45; margin: 0 1px; flex-shrink: 0; }
-    #clock { 
-      margin-left: auto; color: #00e676; font-family: monospace; 
-      font-size: 10px; font-weight: bold; white-space: nowrap; 
-      padding-left: 4px; flex-shrink: 0; 
+    .status-wrap {
+      margin-left: auto; display: flex; align-items: center; gap: 4px;
+      padding-left: 4px; flex-shrink: 0;
     }
-    .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 38px); }
+    #session-badge {
+      font-size: 8.5px; font-weight: bold; padding: 2px 4px; border-radius: 3px;
+      background: #2a2e39; color: #b2b5be; border: 1px solid #363a45; white-space: nowrap;
+    }
+    #clock { color: #00e676; font-family: monospace; font-size: 9.5px; font-weight: bold; white-space: nowrap; }
+    .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 74px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
-    #panel-extra { display: none; width: 100%; height: calc(100% - 38px); background: #131722; overflow-y: auto; }
+    #panel-extra { display: none; width: 100%; height: calc(100% - 74px); background: #131722; overflow-y: auto; }
     #panel-extra.pwr-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-auto-rows: minmax(240px, 1fr);
-      gap: 2px;
-      background: #2a2e39;
+      display: grid; grid-template-columns: 1fr 1fr;
+      grid-auto-rows: minmax(220px, 1fr); gap: 2px; background: #2a2e39;
     }
     .pwr-box { width: 100%; height: 100%; position: relative; background: #131722; overflow: hidden; }
     .pwr-badge {
@@ -44,33 +45,36 @@
       border: 1px solid #363a45; padding: 2px 5px; border-radius: 3px;
       font-size: 9px; font-weight: bold; pointer-events: none;
     }
+    #ticker-bar { width: 100%; height: 36px; background: #1e222d; border-top: 1px solid #2a2e39; overflow: hidden; }
     iframe { width: 100%; height: 100%; border: none; display: block; }
   </style>
 </head>
 <body>
-
   <div class="header">
     <button id="btn-xau" class="active" onclick="setTopPair('OANDA%3AXAUUSD', 'btn-xau')">XAU</button>
     <button id="btn-oil" onclick="setTopPair('TVC%3AUSOIL', 'btn-oil')">OIL</button>
     <div class="sep"></div>
     <button id="btn-m5" onclick="setTF('5')">M5</button>
     <button id="btn-m15" class="active" onclick="setTF('15')">M15</button>
+    <button id="btn-h1" onclick="setTF('60')">H1</button>
     <div class="sep"></div>
     <button id="btn-dxy" class="bot-on" onclick="toggleBotPair('CAPITALCOM%3ADXY', 'btn-dxy')">DXY</button>
     <button id="btn-us10y" onclick="toggleBotPair('NASDAQ%3AIEF', 'btn-us10y')">10Y</button>
     <div class="sep"></div>
     <button id="btn-news" onclick="openExtra('news')">NEWS</button>
     <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
-    <span id="clock">00:00:00</span>
+    <div class="status-wrap">
+      <span id="session-badge">ASIA</span>
+      <span id="clock">00:00:00</span>
+    </div>
   </div>
-
   <div id="main-charts" class="container">
     <div id="box-top" class="box"><iframe id="tv-top"></iframe></div>
     <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
-
   <div id="panel-extra"></div>
-
+  <div id="ticker-bar"></div>
+  <!-- LANJUT BAGIAN 2 -->
   <script>
     let topSymbol = 'OANDA%3AXAUUSD';
     let botSymbol = 'CAPITALCOM%3ADXY';
@@ -78,14 +82,31 @@
     let currentTF = '15';
     let activeExtra = null;
 
-    function updateClock() {
+    function updateClockAndSession() {
       const now = new Date();
       document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID', {
         timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
       }).replace(/\./g, ':');
+
+      const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const day = wibDate.getDay();
+      const hour = wibDate.getHours();
+      const badge = document.getElementById('session-badge');
+
+      if ((day === 6 && hour >= 5) || day === 0 || (day === 1 && hour < 5)) {
+        badge.innerText = 'TUTUP'; badge.style.color = '#ef5350'; badge.style.borderColor = '#ef5350';
+      } else if (hour >= 19 && hour < 23) {
+        badge.innerText = 'LDN+NY'; badge.style.color = '#ff9800'; badge.style.borderColor = '#ff9800';
+      } else if (hour >= 14 && hour < 19) {
+        badge.innerText = 'LONDON'; badge.style.color = '#29b6f6'; badge.style.borderColor = '#29b6f6';
+      } else if (hour >= 23 || hour < 4) {
+        badge.innerText = 'NEW YORK'; badge.style.color = '#00e676'; badge.style.borderColor = '#00e676';
+      } else {
+        badge.innerText = 'ASIA'; badge.style.color = '#b2b5be'; badge.style.borderColor = '#363a45';
+      }
     }
-    setInterval(updateClock, 1000);
-    updateClock();
+    setInterval(updateClockAndSession, 1000);
+    updateClockAndSession();
 
     const dec = (arr) => arr.map(c => String.fromCharCode(c)).join('');
     const baseChart = dec([104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]);
@@ -115,19 +136,14 @@
       currentTF = tf;
       document.getElementById('btn-m5').classList.toggle('active', tf === '5');
       document.getElementById('btn-m15').classList.toggle('active', tf === '15');
-      if (activeExtra === 'pwr') {
-        renderQuadPower();
-      } else {
-        closeExtra();
-        loadCharts();
-      }
+      document.getElementById('btn-h1').classList.toggle('active', tf === '60');
+      if (activeExtra === 'pwr') { renderQuadPower(); } else { closeExtra(); loadCharts(); }
     }
 
     function toggleBotPair(sym, btnId) {
       closeExtra();
       const boxTop = document.getElementById('box-top');
       const boxBot = document.getElementById('box-bot');
-
       if (showBot && botSymbol === sym) {
         showBot = false;
         document.getElementById('btn-dxy').classList.remove('bot-on');
@@ -147,28 +163,19 @@
     }
 
     function openExtra(type) {
-      if (activeExtra === type) {
-        closeExtra();
-        return;
-      }
+      if (activeExtra === type) { closeExtra(); return; }
       activeExtra = type;
       const panel = document.getElementById('panel-extra');
       document.getElementById('btn-news').classList.toggle('tool-on', type === 'news');
       document.getElementById('btn-pwr').classList.toggle('tool-on', type === 'pwr');
       document.getElementById('main-charts').style.display = 'none';
-
       if (type === 'news') {
         panel.classList.remove('pwr-grid');
         panel.style.display = 'block';
         panel.innerHTML = '';
         injectWidget(panel, 'embed-widget-events.js', {
-          "colorTheme": "dark",
-          "isTransparent": false,
-          "width": "100%",
-          "height": "100%",
-          "locale": "id",
-          "importanceFilter": "0,1",
-          "countryFilter": "us"
+          "colorTheme": "dark", "isTransparent": false, "width": "100%", "height": "100%",
+          "locale": "id", "importanceFilter": "0,1", "countryFilter": "us"
         });
       } else if (type === 'pwr') {
         panel.style.display = 'grid';
@@ -179,31 +186,21 @@
     function renderQuadPower() {
       const panel = document.getElementById('panel-extra');
       panel.classList.add('pwr-grid');
-      panel.innerHTML = `
-        <div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (${currentTF}M)</span></div>
-        <div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (${currentTF}M)</span></div>
-        <div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY (${currentTF}M)</span></div>
-        <div id="pwr-us10y" class="pwr-box"><span class="pwr-badge">US10Y / IEF (${currentTF}M)</span></div>
-      `;
-
+      const tfLabel = currentTF === '60' ? '1H' : currentTF + 'M';
+      panel.innerHTML = '<div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (' + tfLabel + ')</span></div>' +
+                        '<div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (' + tfLabel + ')</span></div>' +
+                        '<div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY (' + tfLabel + ')</span></div>' +
+                        '<div id="pwr-us10y" class="pwr-box"><span class="pwr-badge">US10Y / IEF (' + tfLabel + ')</span></div>';
       const pairs = [
         { id: 'pwr-xau', sym: 'OANDA:XAUUSD' },
         { id: 'pwr-oil', sym: 'TVC:USOIL' },
         { id: 'pwr-dxy', sym: 'TVC:DXY' },
         { id: 'pwr-us10y', sym: 'NASDAQ:IEF' }
       ];
-
       pairs.forEach(item => {
         injectWidget(document.getElementById(item.id), 'embed-widget-technical-analysis.js', {
-          "interval": currentTF + "m",
-          "width": "100%",
-          "isTransparent": false,
-          "height": "100%",
-          "symbol": item.sym,
-          "showIntervalTabs": false,
-          "displayMode": "single",
-          "locale": "id",
-          "colorTheme": "dark"
+          "interval": currentTF + "m", "width": "100%", "isTransparent": false, "height": "100%",
+          "symbol": item.sym, "showIntervalTabs": false, "displayMode": "single", "locale": "id", "colorTheme": "dark"
         });
       });
     }
@@ -211,34 +208,39 @@
     function injectWidget(targetEl, scriptFile, configObj) {
       const wrap = document.createElement('div');
       wrap.className = 'tradingview-widget-container';
-      wrap.style.width = '100%';
-      wrap.style.height = '100%';
-
+      wrap.style.width = '100%'; wrap.style.height = '100%';
       const inner = document.createElement('div');
       inner.className = 'tradingview-widget-container__widget';
-      inner.style.width = '100%';
-      inner.style.height = '100%';
-
+      inner.style.width = '100%'; inner.style.height = '100%';
       const script = document.createElement('script');
       script.type = 'text/javascript';
       script.src = baseWidgetScript + scriptFile;
       script.async = true;
       script.innerHTML = JSON.stringify(configObj);
-
-      wrap.appendChild(inner);
-      wrap.appendChild(script);
+      wrap.appendChild(inner); wrap.appendChild(script);
       targetEl.appendChild(wrap);
+    }
+
+    function loadTicker() {
+      injectWidget(document.getElementById('ticker-bar'), 'embed-widget-ticker-tape.js', {
+        "symbols": [
+          { "proName": "OANDA:XAUUSD", "title": "XAU/USD" },
+          { "proName": "CAPITALCOM:DXY", "title": "DXY" },
+          { "proName": "TVC:USOIL", "title": "USOIL" },
+          { "proName": "NASDAQ:IEF", "title": "10Y (IEF)" }
+        ],
+        "showSymbolLogo": false, "isTransparent": false, "displayMode": "compact", "colorTheme": "dark", "locale": "id"
+      });
     }
 
     function loadCharts() {
       const params = '&interval=' + currentTF + '&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=0&saveimage=0&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id';
       document.getElementById('tv-top').src = baseChart + '?symbol=' + topSymbol + params;
-      if (showBot) {
-        document.getElementById('tv-bot').src = baseChart + '?symbol=' + botSymbol + params;
-      }
+      if (showBot) { document.getElementById('tv-bot').src = baseChart + '?symbol=' + botSymbol + params; }
     }
 
     loadCharts();
+    loadTicker();
   </script>
 </body>
 </html>
