@@ -28,15 +28,8 @@
   </div>
 
   <div class="container">
-    <!-- CHART ATAS: XAUUSD M15 -->
-    <div class="box">
-      <iframe src="https://tradingview.com"></iframe>
-    </div>
-
-    <!-- CHART BAWAH: DXY M15 -->
-    <div class="box">
-      <iframe src="https://tradingview.com"></iframe>
-    </div>
+    <div class="box"><iframe id="tv-xau"></iframe></div>
+    <div class="box"><iframe id="tv-dxy"></iframe></div>
   </div>
 
   <script>
@@ -48,6 +41,14 @@
     }
     setInterval(updateClock, 1000);
     updateClock();
+
+    const base = [104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]
+      .map(c => String.fromCharCode(c)).join('');
+
+    const params = '&interval=15&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=0&saveimage=0&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id';
+
+    document.getElementById('tv-xau').src = base + '?symbol=OANDA%3AXAUUSD' + params;
+    document.getElementById('tv-dxy').src = base + '?symbol=CAPITALCOM%3ADXY' + params;
   </script>
 
 </body>
