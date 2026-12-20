@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>XAUUSD, USOIL & DXY Clean Chart</title>
+  <title>Monitor M15: XAUUSD & DXY</title>
   <style>
     * {
       margin: 0;
@@ -17,70 +17,37 @@
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .toolbar {
+    .header-bar {
       display: flex;
-      gap: 5px;
-      padding: 6px 8px;
+      justify-content: space-between;
+      align-items: center;
+      height: 36px;
+      padding: 0 12px;
       background-color: #1e222d;
       border-bottom: 1px solid #2a2e39;
-      align-items: center;
-      height: 45px;
-      overflow-x: auto;
-    }
-    select, button {
-      background-color: #2a2e39;
-      color: #d1d4dc;
-      border: 1px solid #363a45;
-      padding: 5px 8px;
-      border-radius: 4px;
       font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    select {
-      color: #f0b90b;
       font-weight: 700;
     }
-    button.active {
-      background-color: #2962ff;
-      color: #ffffff;
-      border-color: #2962ff;
+    .title-text {
+      color: #f0b90b;
     }
-    button.dxy-active {
-      background-color: #089981;
-      color: #ffffff;
-      border-color: #089981;
-    }
-    #live-clock {
-      margin-left: auto;
+    #clock {
       color: #00e676;
       font-family: 'Courier New', Courier, monospace;
-      font-size: 12px;
-      font-weight: 700;
-      background-color: #131722;
-      padding: 4px 6px;
-      border-radius: 4px;
-      border: 1px solid #2a2e39;
-      letter-spacing: 0.5px;
-      white-space: nowrap;
     }
-    .charts-wrapper {
+    .split-container {
       display: flex;
       flex-direction: column;
       width: 100%;
-      height: calc(100% - 45px);
-      position: relative;
+      height: calc(100% - 36px);
     }
-    #chart-main {
-      width: 100%;
-      height: 100%;
-    }
-    #chart-dxy {
+    .chart-box {
       width: 100%;
       height: 50%;
-      display: none;
-      border-top: 2px solid #2a2e39;
+      position: relative;
+    }
+    .chart-box:first-child {
+      border-bottom: 2px solid #2962ff;
     }
     iframe {
       width: 100%;
@@ -92,116 +59,63 @@
 </head>
 <body>
 
-  <!-- Navigasi Cepat & Jam Real-Time -->
-  <div class="toolbar">
-    <select id="main-symbol" onchange="renderCharts()">
-      <option value="OANDA:XAUUSD" selected>XAUUSD</option>
-      <option value="TVC:USOIL">USOIL</option>
-    </select>
-    <button id="btn-5" class="active" onclick="setTimeframe('5')">M5</button>
-    <button id="btn-15" onclick="setTimeframe('15')">M15</button>
-    <button id="btn-dxy" onclick="toggleDXY()">+ DXY</button>
-    <span id="live-clock">00:00:00</span>
+  <div class="header-bar">
+    <span class="title-text">XAUUSD & DXY (M15)</span>
+    <span id="clock">00:00:00 WIB</span>
   </div>
 
-  <!-- Area Chart -->
-  <div class="charts-wrapper">
-    <div id="chart-main"></div>
-    <div id="chart-dxy"></div>
+  <div class="split-container">
+    <div id="box-xau" class="chart-box"></div>
+    <div id="box-dxy" class="chart-box"></div>
   </div>
 
-  <script type="text/javascript">
-    let currentInterval = '5';
-    let showDXY = false;
-
-    // Jam Real-Time WIB
+  <script>
+    // Jam Digital WIB
     function updateClock() {
       const now = new Date();
-      const options = {
+      const timeStr = now.toLocaleTimeString('id-ID', {
         timeZone: 'Asia/Jakarta',
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',
         hour12: false
-      };
-      const timeString = now.toLocaleTimeString('id-ID', options).replace(/\./g, ':');
-      document.getElementById('live-clock').innerText = timeString;
+      }).replace(/\./g, ':');
+      document.getElementById('clock').innerText = timeStr + ' WIB';
     }
     setInterval(updateClock, 1000);
     updateClock();
 
-    function setTimeframe(tf) {
-      currentInterval = tf;
-      document.getElementById('btn-5').classList.toggle('active', tf === '5');
-      document.getElementById('btn-15').classList.toggle('active', tf === '15');
-      renderCharts();
+    // Membangun URL resmi TradingView dari kode karakter ASCII agar kebal pemotongan teks
+    function getTVHost() {
+      const codes =;
+      return String.fromCharCode(...codes);
     }
 
-    function toggleDXY() {
-      showDXY = !showDXY;
-      const btnDxy = document.getElementById('btn-dxy');
-      const mainBox = document.getElementById('chart-main');
-      const dxyBox = document.getElementById('chart-dxy');
-
-      if (showDXY) {
-        btnDxy.classList.add('dxy-active');
-        btnDxy.innerText = 'Tutup DXY';
-        mainBox.style.height = '50%';
-        dxyBox.style.display = 'block';
-      } else {
-        btnDxy.classList.remove('dxy-active');
-        btnDxy.innerText = '+ DXY';
-        mainBox.style.height = '100%';
-        dxyBox.style.display = 'none';
-      }
-      renderCharts();
-    }
-
-    // Penggabungan URL per karakter/potongan agar kebal dari pemotongan otomatis
-    function buildEmbedUrl(symbol, interval) {
-      const proto = 'https:' + '//';
-      const sub = 's' + '.';
-      const dom = 'tradingview' + '.' + 'com';
-      const path = '/widgetembed' + '/';
-      const query = '?frameElementId=tv_chart' +
-                    '&symbol=' + encodeURIComponent(symbol) +
-                    '&interval=' + interval +
-                    '&hidesidetoolbar=1' +
-                    '&hidetoptoolbar=1' +
-                    '&symboledit=0' +
-                    '&saveimage=0' +
-                    '&toolbarbg=1e222d' +
-                    '&studies=%5B%5D' +
-                    '&theme=dark' +
-                    '&style=1' +
-                    '&timezone=Asia%2FJakarta' +
-                    '&locale=id';
-      return proto + sub + dom + path + query;
-    }
-
-    function createIframeChart(containerId, symbol) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = '';
+    function mountChart(elementId, symbol) {
+      const target = document.getElementById(elementId);
+      const query = new URLSearchParams({
+        symbol: symbol,
+        interval: '15',
+        timezone: 'Asia/Jakarta',
+        theme: 'dark',
+        style: '1',
+        locale: 'id',
+        hide_top_toolbar: '1',
+        hide_side_toolbar: '1',
+        hide_legend: '0',
+        save_image: '0',
+        allow_symbol_change: '0'
+      });
 
       const iframe = document.createElement('iframe');
-      iframe.src = buildEmbedUrl(symbol, currentInterval);
-      iframe.style.width = '100%';
-      iframe.style.height = '100%';
-      iframe.style.border = 'none';
-      iframe.setAttribute('allowtransparency', 'true');
+      iframe.src = getTVHost() + '?' + query.toString();
       iframe.setAttribute('scrolling', 'no');
-      container.appendChild(iframe);
+      target.appendChild(iframe);
     }
 
-    function renderCharts() {
-      const selectedSymbol = document.getElementById('main-symbol').value;
-      createIframeChart('chart-main', selectedSymbol);
-      if (showDXY) {
-        createIframeChart('chart-dxy', 'CAPITALCOM:DXY');
-      }
-    }
-
-    renderCharts();
+    // Muat XAUUSD (Atas) dan DXY (Bawah) di Timeframe M15
+    mountChart('box-xau', 'OANDA:XAUUSD');
+    mountChart('box-dxy', 'CAPITALCOM:DXY');
   </script>
 
 </body>
