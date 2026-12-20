@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Monitor XAU, OIL, DXY + News & Power</title>
+  <title>Monitor XAU, OIL, DXY + News & Triple Power</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #131722; overflow: hidden; font-family: sans-serif; }
@@ -25,7 +25,15 @@
     .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 40px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
-    #panel-extra { display: none; width: 100%; height: calc(100% - 40px); background: #131722; }
+    #panel-extra { display: none; flex-direction: column; width: 100%; height: calc(100% - 40px); background: #131722; overflow-y: auto; }
+    .pwr-box { width: 100%; height: 33.33%; min-height: 210px; position: relative; border-bottom: 2px solid #2a2e39; }
+    .pwr-box:last-child { border-bottom: none; }
+    .pwr-badge {
+      position: absolute; top: 6px; left: 8px; z-index: 10;
+      background: rgba(30, 34, 45, 0.9); color: #f0b90b;
+      border: 1px solid #363a45; padding: 2px 6px; border-radius: 3px;
+      font-size: 10px; font-weight: bold; pointer-events: none;
+    }
     iframe { width: 100%; height: 100%; border: none; display: block; }
   </style>
 </head>
@@ -49,7 +57,7 @@
 
     <div class="sep"></div>
 
-    <!-- Tombol Kalender Ekonomi & Power XAUUSD -->
+    <!-- Tombol Kalender Ekonomi & Triple Power -->
     <button id="btn-news" onclick="openExtra('news')">NEWS</button>
     <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
     
@@ -62,7 +70,7 @@
     <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
 
-  <!-- Layar Tambahan (Kalender Ekonomi / Power XAUUSD) -->
+  <!-- Layar Tambahan (Kalender Ekonomi / Triple Power) -->
   <div id="panel-extra"></div>
 
   <script>
@@ -80,12 +88,8 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    // Helper decoder URL aman
     const dec = (arr) => arr.map(c => String.fromCharCode(c)).join('');
-    
-    // Base URL Chart Embed
     const baseChart = dec([104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]);
-    // Base URL Widget Script
     const baseWidgetScript = dec([104,116,116,112,115,58,47,47,115,51,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,101,120,116,101,114,110,97,108,45,101,109,98,101,100,100,105,110,103,47]);
 
     function closeExtra() {
@@ -111,17 +115,7 @@
       document.getElementById('btn-m5').classList.toggle('active', tf === '5');
       document.getElementById('btn-m15').classList.toggle('active', tf === '15');
       if (activeExtra === 'pwr') {
-        renderWidget('embed-widget-technical-analysis.js', {
-          "interval": currentTF + "m",
-          "width": "100%",
-          "isTransparent": false,
-          "height": "100%",
-          "symbol": "OANDA:XAUUSD",
-          "showIntervalTabs": true,
-          "displayMode": "single",
-          "locale": "id",
-          "colorTheme": "dark"
-        });
+        renderTriplePower();
       } else {
         closeExtra();
         loadCharts();
@@ -156,10 +150,12 @@
       document.getElementById('btn-news').classList.toggle('tool-on', type === 'news');
       document.getElementById('btn-pwr').classList.toggle('tool-on', type === 'pwr');
       document.getElementById('main-charts').style.display = 'none';
-      document.getElementById('panel-extra').style.display = 'block';
+      document.getElementById('panel-extra').style.display = 'flex';
 
       if (type === 'news') {
-        renderWidget('embed-widget-events.js', {
+        const panel = document.getElementById('panel-extra');
+        panel.innerHTML = '';
+        injectWidget(panel, 'embed-widget-events.js', {
           "colorTheme": "dark",
           "isTransparent": false,
           "width": "100%",
@@ -169,24 +165,40 @@
           "countryFilter": "us"
         });
       } else if (type === 'pwr') {
-        renderWidget('embed-widget-technical-analysis.js', {
+        renderTriplePower();
+      }
+    }
+
+    function renderTriplePower() {
+      const panel = document.getElementById('panel-extra');
+      panel.innerHTML = `
+        <div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (${currentTF}M)</span></div>
+        <div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (${currentTF}M)</span></div>
+        <div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY (${currentTF}M)</span></div>
+      `;
+
+      const pairs = [
+        { id: 'pwr-xau', sym: 'OANDA:XAUUSD' },
+        { id: 'pwr-oil', sym: 'TVC:USOIL' },
+        { id: 'pwr-dxy', sym: 'CAPITALCOM:DXY' }
+      ];
+
+      pairs.forEach(item => {
+        injectWidget(document.getElementById(item.id), 'embed-widget-technical-analysis.js', {
           "interval": currentTF + "m",
           "width": "100%",
           "isTransparent": false,
           "height": "100%",
-          "symbol": "OANDA:XAUUSD",
-          "showIntervalTabs": true,
+          "symbol": item.sym,
+          "showIntervalTabs": false,
           "displayMode": "single",
           "locale": "id",
           "colorTheme": "dark"
         });
-      }
+      });
     }
 
-    function renderWidget(scriptFile, configObj) {
-      const panel = document.getElementById('panel-extra');
-      panel.innerHTML = '';
-
+    function injectWidget(targetEl, scriptFile, configObj) {
       const wrap = document.createElement('div');
       wrap.className = 'tradingview-widget-container';
       wrap.style.width = '100%';
@@ -205,7 +217,7 @@
 
       wrap.appendChild(inner);
       wrap.appendChild(script);
-      panel.appendChild(wrap);
+      targetEl.appendChild(wrap);
     }
 
     function loadCharts() {
@@ -221,4 +233,3 @@
 
 </body>
 </html>
-
