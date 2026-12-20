@@ -90,7 +90,7 @@
   <div class="toolbar">
     <span class="pair-label">XAUUSD</span>
     <button id="btn-5" class="active" onclick="setTimeframe('5')">M5</button>
-    <button id="btn-15" onclick="setTimeframe('15')">M15</button>
+    <button id="btn-15" class="active" onclick="setTimeframe('15')">M15</button>
     <button id="btn-dxy" onclick="toggleDXY()">+ DXY</button>
     <span id="live-clock">00:00:00</span>
   </div>
@@ -101,13 +101,16 @@
     <div id="chart-dxy"></div>
   </div>
 
-  <!-- Link skrip resmi TradingView -->
+  <!-- Skrip Widget TradingView Resmi -->
   <script type="text/javascript" src="https://tradingview.com"></script>
   <script type="text/javascript">
     let currentInterval = '5';
     let showDXY = false;
 
-    // Fungsi Jam Real-Time (WIB / Asia/Jakarta)
+    // Set tombol default M5 aktif
+    document.getElementById('btn-15').classList.remove('active');
+
+    // Jam Real-Time WIB
     function updateClock() {
       const now = new Date();
       const options = {
@@ -173,14 +176,12 @@
       if (typeof TradingView !== 'undefined') {
         createWidget('chart-xau', 'OANDA:XAUUSD');
         if (showDXY) {
-          createWidget('chart-dxy', 'TVC:DXY');
+          createWidget('chart-dxy', 'CAPITALCOM:DXY');
         }
       }
     }
 
-    window.onload = function() {
-      renderCharts();
-    };
+    window.addEventListener('load', renderCharts);
   </script>
 
 </body>
