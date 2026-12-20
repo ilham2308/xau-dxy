@@ -81,6 +81,12 @@
       display: none;
       border-top: 2px solid #2a2e39;
     }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -150,51 +156,37 @@
       renderCharts();
     }
 
-    // Widget Embed Resmi TradingView
-    function loadEmbedWidget(containerId, symbol) {
+    // Menggunakan iframe langsung dengan penggabungan string (+) agar URL utuh
+    function createIframeChart(containerId, symbol) {
       const container = document.getElementById(containerId);
       container.innerHTML = '';
 
-      const widgetWrapper = document.createElement('div');
-      widgetWrapper.className = 'tradingview-widget-container';
-      widgetWrapper.style.height = '100%';
-      widgetWrapper.style.width = '100%';
-
-      const widgetDiv = document.createElement('div');
-      widgetDiv.className = 'tradingview-widget-container__widget';
-      widgetDiv.style.height = '100%';
-      widgetDiv.style.width = '100%';
-
-      const script = document.createElement('script');
-      script.type = 'text/javascript';
-      script.src = 'https://tradingview.com';
-      script.async = true;
-      script.innerHTML = JSON.stringify({
-        "autosize": true,
-        "symbol": symbol,
-        "interval": currentInterval,
-        "timezone": "Asia/Jakarta",
-        "theme": "dark",
-        "style": "1",
-        "locale": "id",
-        "hide_top_toolbar": true,
-        "hide_legend": false,
-        "allow_symbol_change": false,
-        "save_image": false,
-        "calendar": false,
-        "support_host": "https://tradingview.com"
+      const baseUrl = 'https://tradingview.com' + '/widgetembed/';
+      const params = new URLSearchParams({
+        symbol: symbol,
+        interval: currentInterval,
+        timezone: 'Asia/Jakarta',
+        theme: 'dark',
+        style: '1',
+        locale: 'id',
+        hide_top_toolbar: '1',
+        hide_legend: '0',
+        save_image: '0',
+        allow_symbol_change: '0'
       });
 
-      widgetWrapper.appendChild(widgetDiv);
-      widgetWrapper.appendChild(script);
-      container.appendChild(widgetWrapper);
+      const iframe = document.createElement('iframe');
+      iframe.src = baseUrl + '?' + params.toString();
+      iframe.setAttribute('allowtransparency', 'true');
+      iframe.setAttribute('scrolling', 'no');
+      container.appendChild(iframe);
     }
 
     function renderCharts() {
       const selectedSymbol = document.getElementById('main-symbol').value;
-      loadEmbedWidget('chart-main', selectedSymbol);
+      createIframeChart('chart-main', selectedSymbol);
       if (showDXY) {
-        loadEmbedWidget('chart-dxy', 'CAPITALCOM:DXY');
+        createIframeChart('chart-dxy', 'CAPITALCOM:DXY');
       }
     }
 
