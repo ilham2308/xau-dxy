@@ -30,11 +30,11 @@
       background: #2a2e39; color: #b2b5be; border: 1px solid #363a45; white-space: nowrap;
     }
     #clock { color: #00e676; font-family: monospace; font-size: 9.5px; font-weight: bold; white-space: nowrap; }
-    #ticker-bar { width: 100%; height: 38px; background: #1e222d; border-bottom: 1px solid #2a2e39; overflow: hidden; }
-    .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 76px); }
+    #ticker-bar { width: 100%; height: 46px; background: #1e222d; border-bottom: 1px solid #2a2e39; overflow: hidden; }
+    .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 84px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
-    #panel-extra { display: none; width: 100%; height: calc(100% - 76px); background: #131722; overflow-y: auto; }
+    #panel-extra { display: none; width: 100%; height: calc(100% - 84px); background: #131722; overflow-y: auto; }
     #panel-extra.pwr-grid {
       display: grid; grid-template-columns: 1fr 1fr;
       grid-auto-rows: minmax(220px, 1fr); gap: 2px; background: #2a2e39;
@@ -229,7 +229,7 @@
           { "proName": "TVC:USOIL", "title": "USOIL" },
           { "proName": "NASDAQ:IEF", "title": "10Y (IEF)" }
         ],
-        "showSymbolLogo": false, "isTransparent": false, "displayMode": "compact", "colorTheme": "dark", "locale": "id"
+        "showSymbolLogo": false, "isTransparent": false, "displayMode": "regular", "colorTheme": "dark", "locale": "id"
       });
     }
 
