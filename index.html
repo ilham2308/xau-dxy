@@ -174,13 +174,13 @@
       panel.innerHTML = `
         <div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (${currentTF}M)</span></div>
         <div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (${currentTF}M)</span></div>
-        <div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY (${currentTF}M)</span></div>
+        <div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY / USDX (${currentTF}M)</span></div>
       `;
 
       const pairs = [
         { id: 'pwr-xau', sym: 'OANDA:XAUUSD' },
         { id: 'pwr-oil', sym: 'TVC:USOIL' },
-        { id: 'pwr-dxy', sym: 'CAPITALCOM:DXY' }
+        { id: 'pwr-dxy', sym: 'FX:USDX' }
       ];
 
       pairs.forEach(item => {
