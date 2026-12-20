@@ -14,22 +14,27 @@
     }
     button {
       background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45;
-      padding: 3px 4px; border-radius: 4px; font-size: 9.5px; font-weight: bold;
+      padding: 3px 4px; border-radius: 4px; font-size: 9px; font-weight: bold;
       cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
     button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
     button.bot-on { background: #089981; color: #ffffff; border-color: #089981; }
     button.tool-on { background: #f57c00; color: #ffffff; border-color: #f57c00; }
     .sep { width: 1px; height: 14px; background: #363a45; margin: 0 1px; flex-shrink: 0; }
-    .status-wrap {
-      margin-left: auto; display: flex; align-items: center; gap: 4px;
-      padding-left: 4px; flex-shrink: 0;
+    @keyframes blinkBuy { 0%, 100% { background: #00c853; color: #000; box-shadow: 0 0 8px #00c853; } 50% { background: #1b5e20; color: #fff; box-shadow: none; } }
+    @keyframes blinkSell { 0%, 100% { background: #ff1744; color: #fff; box-shadow: 0 0 8px #ff1744; } 50% { background: #7f0000; color: #ffcdd2; box-shadow: none; } }
+    #sig-badge {
+      font-size: 9px; font-weight: bold; padding: 2px 5px; border-radius: 3px;
+      background: #363a45; color: #ffb300; border: 1px solid #5d4037; flex-shrink: 0;
     }
+    #sig-badge.sig-buy { animation: blinkBuy 1s infinite; border-color: #00e676; }
+    #sig-badge.sig-sell { animation: blinkSell 1s infinite; border-color: #ff5252; }
+    .status-wrap { margin-left: auto; display: flex; align-items: center; gap: 3px; padding-left: 3px; flex-shrink: 0; }
     #session-badge {
-      font-size: 8.5px; font-weight: bold; padding: 2px 4px; border-radius: 3px;
+      font-size: 8px; font-weight: bold; padding: 2px 3px; border-radius: 3px;
       background: #2a2e39; color: #b2b5be; border: 1px solid #363a45; white-space: nowrap;
     }
-    #clock { color: #00e676; font-family: monospace; font-size: 9.5px; font-weight: bold; white-space: nowrap; }
+    #clock { color: #00e676; font-family: monospace; font-size: 9px; font-weight: bold; white-space: nowrap; }
     #ticker-bar { width: 100%; height: 46px; background: #1e222d; border-bottom: 1px solid #2a2e39; overflow: hidden; }
     .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 84px); }
     .box { width: 100%; height: 50%; }
@@ -46,6 +51,20 @@
       border: 1px solid #363a45; padding: 2px 5px; border-radius: 3px;
       font-size: 9px; font-weight: bold; pointer-events: none;
     }
+    #chk-modal {
+      display: none; position: fixed; top: 44px; left: 50%; transform: translateX(-50%);
+      width: 92%; max-width: 340px; background: #1e222d; border: 1px solid #363a45;
+      border-radius: 8px; padding: 12px; z-index: 999; color: #d1d4dc;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.8); font-size: 11px;
+    }
+    .chk-title { font-weight: bold; font-size: 12px; color: #fff; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .chk-auto { background: #131722; padding: 6px 8px; border-radius: 4px; margin-bottom: 8px; border: 1px solid #2a2e39; font-size: 10px; line-height: 1.5; }
+    .chk-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .chk-btns { display: flex; gap: 4px; }
+    .opt-btn { padding: 4px 8px; font-size: 10px; background: #2a2e39; border: 1px solid #363a45; color: #d1d4dc; border-radius: 4px; }
+    .opt-btn.up-on { background: #089981; color: #fff; border-color: #089981; }
+    .opt-btn.dn-on { background: #f23645; color: #fff; border-color: #f23645; }
+    #chk-result { text-align: center; padding: 7px; border-radius: 4px; font-weight: bold; margin-top: 8px; background: #2a2e39; color: #ffb300; }
     iframe { width: 100%; height: 100%; border: none; display: block; }
   </style>
 </head>
@@ -63,10 +82,21 @@
     <div class="sep"></div>
     <button id="btn-news" onclick="openExtra('news')">NEWS</button>
     <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
+    <button id="btn-chk" onclick="toggleChk()">CHK</button>
+    <span id="sig-badge">WAIT</span>
     <div class="status-wrap">
       <span id="session-badge">ASIA</span>
       <span id="clock">00:00:00</span>
     </div>
+  </div>
+  <div id="chk-modal">
+    <div class="chk-title"><span>SOP & Sinyal Korelasi XAU</span><span style="cursor:pointer;color:#ef5350;" onclick="toggleChk()">✕</span></div>
+    <div id="chk-auto-info" class="chk-auto">Mendeteksi sesi...</div>
+    <div class="chk-row"><span>1. Tren XAU (H1/M15)</span><div class="chk-btns"><button id="xau-up" class="opt-btn" onclick="setCond('xau','up')">Naik ▲</button><button id="xau-dn" class="opt-btn" onclick="setCond('xau','dn')">Turun ▼</button></div></div>
+    <div class="chk-row"><span>2. Arah DXY</span><div class="chk-btns"><button id="dxy-dn" class="opt-btn" onclick="setCond('dxy','dn')">Turun ▼</button><button id="dxy-up" class="opt-btn" onclick="setCond('dxy','up')">Naik ▲</button></div></div>
+    <div class="chk-row"><span>3. Arah 10Y (IEF)</span><div class="chk-btns"><button id="ief-up" class="opt-btn" onclick="setCond('ief','up')">Naik ▲</button><button id="ief-dn" class="opt-btn" onclick="setCond('ief','dn')">Turun ▼</button></div></div>
+    <div id="chk-result">STATUS: WAIT (Pilih Kondisi)</div>
+    <button style="width:100%;margin-top:6px;padding:5px;background:#363a45;" onclick="resetCond()">Reset Pilihan</button>
   </div>
   <div id="ticker-bar"></div>
   <div id="main-charts" class="container">
@@ -74,13 +104,13 @@
     <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
   <div id="panel-extra"></div>
-  <!-- LANJUT BAGIAN 2 -->
   <script>
     let topSymbol = 'OANDA%3AXAUUSD';
     let botSymbol = 'CAPITALCOM%3ADXY';
     let showBot = true;
     let currentTF = '15';
     let activeExtra = null;
+    let cond = { xau: null, dxy: null, ief: null };
 
     function updateClockAndSession() {
       const now = new Date();
@@ -91,23 +121,82 @@
       const wibDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
       const day = wibDate.getDay();
       const hour = wibDate.getHours();
+      const min = wibDate.getMinutes();
+      const sec = wibDate.getSeconds();
       const badge = document.getElementById('session-badge');
 
+      let sesText = 'ASIA';
+      let sesOk = false;
       if ((day === 6 && hour >= 5) || day === 0 || (day === 1 && hour < 5)) {
-        badge.innerText = 'TUTUP'; badge.style.color = '#ef5350'; badge.style.borderColor = '#ef5350';
+        sesText = 'TUTUP'; badge.style.color = '#ef5350'; badge.style.borderColor = '#ef5350';
       } else if (hour >= 19 && hour < 23) {
-        badge.innerText = 'LDN+NY'; badge.style.color = '#ff9800'; badge.style.borderColor = '#ff9800';
+        sesText = 'LDN+NY'; sesOk = true; badge.style.color = '#ff9800'; badge.style.borderColor = '#ff9800';
       } else if (hour >= 14 && hour < 19) {
-        badge.innerText = 'LONDON'; badge.style.color = '#29b6f6'; badge.style.borderColor = '#29b6f6';
+        sesText = 'LONDON'; sesOk = true; badge.style.color = '#29b6f6'; badge.style.borderColor = '#29b6f6';
       } else if (hour >= 23 || hour < 4) {
-        badge.innerText = 'NEW YORK'; badge.style.color = '#00e676'; badge.style.borderColor = '#00e676';
+        sesText = 'NEW YORK'; sesOk = true; badge.style.color = '#00e676'; badge.style.borderColor = '#00e676';
       } else {
-        badge.innerText = 'ASIA'; badge.style.color = '#b2b5be'; badge.style.borderColor = '#363a45';
+        badge.style.color = '#b2b5be'; badge.style.borderColor = '#363a45';
+      }
+      badge.innerText = sesText;
+
+      const tfNum = parseInt(currentTF);
+      const remSec = (tfNum * 60) - (((min % tfNum) * 60) + sec);
+      const candleSafe = remSec > 30;
+      const autoEl = document.getElementById('chk-auto-info');
+      if (autoEl) {
+        autoEl.innerHTML =
+          (sesOk ? '✅' : '⚠️') + ' Sesi Pasar: <b>' + sesText + '</b><br>' +
+          (candleSafe ? '✅' : '⚠️') + ' Sisa Candle (' + (currentTF === '60' ? '1H' : currentTF + 'M') + '): <b>' +
+          Math.floor(remSec / 60) + 'm ' + (remSec % 60) + 's</b>';
       }
     }
     setInterval(updateClockAndSession, 1000);
     updateClockAndSession();
 
+    function toggleChk() {
+      const m = document.getElementById('chk-modal');
+      const isOpen = m.style.display === 'block';
+      m.style.display = isOpen ? 'none' : 'block';
+      document.getElementById('btn-chk').classList.toggle('tool-on', !isOpen);
+    }
+
+    function setCond(key, val) {
+      cond[key] = (cond[key] === val) ? null : val;
+      updateCondUI();
+    }
+
+    function resetCond() {
+      cond = { xau: null, dxy: null, ief: null };
+      updateCondUI();
+    }
+
+    function updateCondUI() {
+      document.getElementById('xau-up').className = 'opt-btn' + (cond.xau === 'up' ? ' up-on' : '');
+      document.getElementById('xau-dn').className = 'opt-btn' + (cond.xau === 'dn' ? ' dn-on' : '');
+      document.getElementById('dxy-dn').className = 'opt-btn' + (cond.dxy === 'dn' ? ' up-on' : '');
+      document.getElementById('dxy-up').className = 'opt-btn' + (cond.dxy === 'up' ? ' dn-on' : '');
+      document.getElementById('ief-up').className = 'opt-btn' + (cond.ief === 'up' ? ' up-on' : '');
+      document.getElementById('ief-dn').className = 'opt-btn' + (cond.ief === 'dn' ? ' dn-on' : '');
+
+      const sig = document.getElementById('sig-badge');
+      const res = document.getElementById('chk-result');
+      sig.className = '';
+
+      if (cond.xau === 'up' && cond.dxy === 'dn' && cond.ief === 'up') {
+        sig.innerText = 'BUY'; sig.classList.add('sig-buy');
+        res.innerText = 'SINYAL VALID: CENDERUNG BUY ▲'; res.style.background = '#089981'; res.style.color = '#fff';
+      } else if (cond.xau === 'dn' && cond.dxy === 'up' && cond.ief === 'dn') {
+        sig.innerText = 'SELL'; sig.classList.add('sig-sell');
+        res.innerText = 'SINYAL VALID: CENDERUNG SELL ▼'; res.style.background = '#f23645'; res.style.color = '#fff';
+      } else if (!cond.xau && !cond.dxy && !cond.ief) {
+        sig.innerText = 'WAIT';
+        res.innerText = 'STATUS: WAIT (Pilih Kondisi)'; res.style.background = '#2a2e39'; res.style.color = '#ffb300';
+      } else {
+        sig.innerText = 'WAIT';
+        res.innerText = 'TAHAN: Korelasi Belum Searah'; res.style.background = '#5d4037'; res.style.color = '#ffcc80';
+      }
+    }
     const dec = (arr) => arr.map(c => String.fromCharCode(c)).join('');
     const baseChart = dec([104,116,116,112,115,58,47,47,115,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,119,105,100,103,101,116,101,109,98,101,100,47]);
     const baseWidgetScript = dec([104,116,116,112,115,58,47,47,115,51,46,116,114,97,100,105,110,103,118,105,101,119,46,99,111,109,47,101,120,116,101,114,110,97,108,45,101,109,98,101,100,100,105,110,103,47]);
@@ -244,5 +333,3 @@
   </script>
 </body>
 </html>
-
-
