@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Monitor XAU, OIL, DXY + News & Triple Power</title>
+  <title>Monitor XAU, OIL, DXY, US10Y + News & Quad Power</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { width: 100%; height: 100%; background: #131722; overflow: hidden; font-family: sans-serif; }
@@ -18,15 +18,15 @@
       cursor: pointer; white-space: nowrap;
     }
     button.active { background: #2962ff; color: #ffffff; border-color: #2962ff; }
-    button.dxy-on { background: #089981; color: #ffffff; border-color: #089981; }
+    button.bot-on { background: #089981; color: #ffffff; border-color: #089981; }
     button.tool-on { background: #f57c00; color: #ffffff; border-color: #f57c00; }
-    .sep { width: 1px; height: 16px; background: #363a45; margin: 0 1px; }
+    .sep { width: 1px; height: 16px; background: #363a45; margin: 0 1px; flex-shrink: 0; }
     #clock { margin-left: auto; color: #00e676; font-family: monospace; font-size: 11px; font-weight: bold; white-space: nowrap; padding-left: 4px; }
     .container { display: flex; flex-direction: column; width: 100%; height: calc(100% - 40px); }
     .box { width: 100%; height: 50%; }
     .box:first-child { border-bottom: 2px solid #2962ff; }
     #panel-extra { display: none; flex-direction: column; width: 100%; height: calc(100% - 40px); background: #131722; overflow-y: auto; }
-    .pwr-box { width: 100%; height: 33.33%; min-height: 210px; position: relative; border-bottom: 2px solid #2a2e39; }
+    .pwr-box { width: 100%; height: 25%; min-height: 210px; position: relative; border-bottom: 2px solid #2a2e39; }
     .pwr-box:last-child { border-bottom: none; }
     .pwr-badge {
       position: absolute; top: 6px; left: 8px; z-index: 10;
@@ -52,12 +52,13 @@
     
     <div class="sep"></div>
     
-    <!-- Tombol Toggle DXY -->
-    <button id="btn-dxy" class="dxy-on" onclick="toggleDXY()">DXY</button>
+    <!-- Tombol Toggle Chart Bawah (DXY / US10Y) -->
+    <button id="btn-dxy" class="bot-on" onclick="toggleBotPair('CAPITALCOM%3ADXY', 'btn-dxy')">DXY</button>
+    <button id="btn-us10y" onclick="toggleBotPair('TVC%3AUS10Y', 'btn-us10y')">US10Y</button>
 
     <div class="sep"></div>
 
-    <!-- Tombol Kalender Ekonomi & Triple Power -->
+    <!-- Tombol Kalender Ekonomi & Quad Power -->
     <button id="btn-news" onclick="openExtra('news')">NEWS</button>
     <button id="btn-pwr" onclick="openExtra('pwr')">PWR</button>
     
@@ -70,13 +71,14 @@
     <div id="box-bot" class="box"><iframe id="tv-bot"></iframe></div>
   </div>
 
-  <!-- Layar Tambahan (Kalender Ekonomi / Triple Power) -->
+  <!-- Layar Tambahan (Kalender Ekonomi / Quad Power) -->
   <div id="panel-extra"></div>
 
   <script>
     let topSymbol = 'OANDA%3AXAUUSD';
+    let botSymbol = 'CAPITALCOM%3ADXY';
+    let showBot = true;
     let currentTF = '15';
-    let showDXY = true;
     let activeExtra = null;
 
     function updateClock() {
@@ -115,29 +117,35 @@
       document.getElementById('btn-m5').classList.toggle('active', tf === '5');
       document.getElementById('btn-m15').classList.toggle('active', tf === '15');
       if (activeExtra === 'pwr') {
-        renderTriplePower();
+        renderQuadPower();
       } else {
         closeExtra();
         loadCharts();
       }
     }
 
-    function toggleDXY() {
+    function toggleBotPair(sym, btnId) {
       closeExtra();
-      showDXY = !showDXY;
-      const btn = document.getElementById('btn-dxy');
       const boxTop = document.getElementById('box-top');
       const boxBot = document.getElementById('box-bot');
 
-      if (showDXY) {
-        btn.classList.add('dxy-on');
+      // Jika tombol yang diklik adalah chart bawah yang sedang aktif, sembunyikan chart bawah
+      if (showBot && botSymbol === sym) {
+        showBot = false;
+        document.getElementById('btn-dxy').classList.remove('bot-on');
+        document.getElementById('btn-us10y').classList.remove('bot-on');
+        boxTop.style.height = '100%';
+        boxBot.style.display = 'none';
+      } else {
+        // Aktifkan atau ganti simbol chart bawah
+        showBot = true;
+        botSymbol = sym;
+        document.getElementById('btn-dxy').classList.remove('bot-on');
+        document.getElementById('btn-us10y').classList.remove('bot-on');
+        document.getElementById(btnId).classList.add('bot-on');
         boxTop.style.height = '50%';
         boxBot.style.display = 'block';
         loadCharts();
-      } else {
-        btn.classList.remove('dxy-on');
-        boxTop.style.height = '100%';
-        boxBot.style.display = 'none';
       }
     }
 
@@ -165,22 +173,24 @@
           "countryFilter": "us"
         });
       } else if (type === 'pwr') {
-        renderTriplePower();
+        renderQuadPower();
       }
     }
 
-    function renderTriplePower() {
+    function renderQuadPower() {
       const panel = document.getElementById('panel-extra');
       panel.innerHTML = `
         <div id="pwr-xau" class="pwr-box"><span class="pwr-badge">XAUUSD (${currentTF}M)</span></div>
         <div id="pwr-oil" class="pwr-box"><span class="pwr-badge">USOIL (${currentTF}M)</span></div>
         <div id="pwr-dxy" class="pwr-box"><span class="pwr-badge">DXY (${currentTF}M)</span></div>
+        <div id="pwr-us10y" class="pwr-box"><span class="pwr-badge">US10Y (${currentTF}M)</span></div>
       `;
 
       const pairs = [
         { id: 'pwr-xau', sym: 'OANDA:XAUUSD' },
         { id: 'pwr-oil', sym: 'TVC:USOIL' },
-        { id: 'pwr-dxy', sym: 'TVC:DXY' }
+        { id: 'pwr-dxy', sym: 'TVC:DXY' },
+        { id: 'pwr-us10y', sym: 'TVC:US10Y' }
       ];
 
       pairs.forEach(item => {
@@ -223,8 +233,8 @@
     function loadCharts() {
       const params = '&interval=' + currentTF + '&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=0&saveimage=0&theme=dark&style=1&timezone=Asia%2FJakarta&locale=id';
       document.getElementById('tv-top').src = baseChart + '?symbol=' + topSymbol + params;
-      if (showDXY) {
-        document.getElementById('tv-bot').src = baseChart + '?symbol=CAPITALCOM%3ADXY' + params;
+      if (showBot) {
+        document.getElementById('tv-bot').src = baseChart + '?symbol=' + botSymbol + params;
       }
     }
 
